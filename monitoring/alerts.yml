@@ -1,0 +1,42 @@
+groups:
+  - name: nodejs-app
+    rules:
+      - alert: HighErrorRate
+        expr: |
+          sum(rate(http_requests_total{status_code=~"5.."}[5m])) /
+          sum(rate(http_requests_total[5m])) > 0.05
+        for: 2m
+        labels:
+          severity: critical
+        annotations:
+          summary: "High error rate detected"
+          description: "Error rate is {{ printf \"%.2f\" $value | humanizePercentage }} over the last 5 minutes."
+
+      - alert: HighResponseLatency
+        expr: |
+          histogram_quantile(0.95, rate(http_request_duration_seconds_bucket[5m])) > 1
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "High P95 response latency"
+          description: "P95 latency is {{ $value | humanizeDuration }} (threshold: 1s)."
+
+      - alert: AppDown
+        expr: up{job="nodejs-app"} == 0
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: "Application is down"
+          description: "The nodejs-app target has been down for more than 1 minute."
+
+      - alert: HighMemoryUsage
+        expr: |
+          nodejs_external_memory_bytes / (256 * 1024 * 1024) > 0.90
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: "High memory usage"
+          description: "App is using more than 90% of its memory limit."
